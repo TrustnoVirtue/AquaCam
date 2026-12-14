@@ -32,6 +32,7 @@ class _CloudHostPageState extends State<CloudHostPage> {
   StreamSubscription<CloudCameraSession?>? _activeSubscription;
   Timer? _heartbeatTimer;
   CameraAccess? _access;
+  CameraRelay _relay = const CameraRelay();
   String? _error;
   String? _appliedAnswer;
   bool _loadingSetup = true;
@@ -54,6 +55,7 @@ class _CloudHostPageState extends State<CloudHostPage> {
     if (!mounted) return;
     setState(() {
       _access = access;
+      _relay = access?.relay ?? const CameraRelay();
       _loadingSetup = false;
       if (access != null) {
         _tankController.text = access.tankId;
@@ -75,6 +77,7 @@ class _CloudHostPageState extends State<CloudHostPage> {
       setState(() {
         _tankController.text = access.tankId;
         _keyController.text = access.cameraKey;
+        _relay = access.relay;
         _error = null;
       });
     } catch (error) {
@@ -91,6 +94,7 @@ class _CloudHostPageState extends State<CloudHostPage> {
       final access = CameraAccess(
         tankId: _tankController.text,
         cameraKey: _keyController.text,
+        relay: _relay,
       );
       await _store.save(access);
       if (!mounted) return;
@@ -247,7 +251,9 @@ class _CloudHostPageState extends State<CloudHostPage> {
   }
 
   Future<void> _negotiate(CloudCameraRoom room, String sessionId) async {
-    final peer = await createPeerConnection(peerConfiguration);
+    final peer = await createPeerConnection(
+      peerConfigurationWith(_access!.relay.iceServers),
+    );
     _peer = peer;
     peer.onConnectionState = (state) {
       if (!mounted) return;
@@ -581,7 +587,7 @@ class _CloudHostPageState extends State<CloudHostPage> {
               ),
               const SizedBox(height: 5),
               Text(
-                'Tank ${_shortId(access.tankId)}',
+                'Tank ${_shortId(access.tankId)} - Room ${access.fingerprint}',
                 style: const TextStyle(
                   color: Colors.white60,
                   fontSize: 11.5,
@@ -589,9 +595,16 @@ class _CloudHostPageState extends State<CloudHostPage> {
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
-                'Camera key saved securely on this phone.',
-                style: TextStyle(color: Colors.white60, fontSize: 11.5),
+              Text(
+                access.relay.isConfigured
+                    ? 'Camera key and TURN relay saved on this phone.'
+                    : 'Camera key saved. Relay not set: STUN only.',
+                style: TextStyle(
+                  color: access.relay.isConfigured
+                      ? AppColors.mint
+                      : Colors.white60,
+                  fontSize: 11.5,
+                ),
               ),
               const SizedBox(height: 8),
               TextButton(

@@ -6,12 +6,28 @@ import 'package:aquacam/cloud/cloud_camera_room.dart';
 
 void main() {
   test('camera setup code round-trips', () {
-    final access = CameraAccess.generate(tankId: 'tank-123', random: Random(7));
+    final access = CameraAccess.generate(
+      tankId: 'tank-123',
+      random: Random(7),
+      relay: const CameraRelay(
+        url: 'turn:relay.example:3478',
+        username: 'relay-user',
+        credential: 'relay-pass',
+      ),
+    );
 
     final decoded = CameraAccess.decodeSetupCode(access.setupCode);
 
     expect(decoded.tankId, 'tank-123');
     expect(decoded.cameraKey, access.cameraKey);
+    expect(decoded.relay.url, 'turn:relay.example:3478');
+    expect(
+      decoded.relay.iceServers.where(
+        (server) => server['urls']!.startsWith('turn:'),
+      ),
+      hasLength(1),
+    );
+    expect(decoded.fingerprint, hasLength(6));
   });
 
   test('room id is stable and hides the tank id', () {
