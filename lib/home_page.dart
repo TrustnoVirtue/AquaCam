@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
-import 'cloud/cloud_host_page.dart';
+import 'host/host_page.dart';
 import 'viewer/scan_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -56,7 +56,7 @@ class HomePage extends StatelessWidget {
                         host: true,
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => const CloudHostPage(),
+                            builder: (_) => const HostPage(),
                           ),
                         ),
                       ),
